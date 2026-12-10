@@ -1,0 +1,1258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Guided Friction Lab — Vernier Go Direct Force</title>
+  <!-- Vernier Go Direct Web Bluetooth Library -->
+  <script type="module">
+    import * as gdxModule from "./godirect.min.esm.js";
+    window.godirect = gdxModule.default || gdxModule.godirect || gdxModule;
+  </script>
+  <style>
+    :root {
+      --primary: #1a73e8;
+      --primary-dark: #1557b0;
+      --primary-bg: #e8f0fe;
+      --success: #188038;
+      --success-bg: #e6f4ea;
+      --warning: #b06000;
+      --warning-bg: #fef7e0;
+      --danger: #d93025;
+      --bg: #f8f9fa;
+      --surface: #ffffff;
+      --border: #dadce0;
+      --text: #202124;
+      --muted: #5f6368;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      min-height: 100vh;
+    }
+
+    /* Left Procedure Sidebar */
+    aside.sidebar {
+      width: 290px;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 20px 16px;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+    }
+    .brand {
+      font-weight: 700;
+      font-size: 1.05rem;
+      color: var(--primary);
+      margin-bottom: 4px;
+    }
+    .brand-sub {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 20px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex: 1;
+    }
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .nav-item:hover:not(.locked) {
+      background: #f1f3f4;
+    }
+    .nav-item.active {
+      background: var(--primary-bg);
+      border-color: var(--primary);
+      font-weight: 600;
+      color: var(--primary-dark);
+    }
+    .nav-item.completed .step-badge {
+      background: var(--success);
+      color: #fff;
+      border-color: var(--success);
+    }
+    .nav-item.active .step-badge {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    .nav-item.locked {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    .step-badge {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 2px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.85rem;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+    .step-meta {
+      display: flex;
+      flex-direction: column;
+    }
+    .step-title { font-size: 0.92rem; }
+    .step-status { font-size: 0.75rem; color: var(--muted); }
+
+    .sensor-pill {
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      background: #f1f3f4;
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+    .sensor-pill.connected {
+      background: var(--success-bg);
+      color: var(--success);
+      border-color: #ceead6;
+      font-weight: 600;
+    }
+
+    /* Main Content Stage */
+    main.stage {
+      flex: 1;
+      padding: 32px 40px;
+      max-width: 980px;
+      margin: 0 auto;
+    }
+    .step-view { display: none; }
+    .step-view.active { display: block; animation: fadeIn 0.2s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 24px;
+      margin-bottom: 20px;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+    }
+    h1 { margin: 0 0 8px; font-size: 1.65rem; }
+    h2 { margin: 0 0 12px; font-size: 1.2rem; }
+    p { line-height: 1.55; color: #3c4043; }
+
+    /* Form Controls & Buttons */
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 6px; color: #3c4043; }
+    input[type="text"], input[type="number"], select, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-family: inherit;
+    }
+    textarea { min-height: 85px; resize: vertical; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 18px;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-dark); }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-success:hover:not(:disabled) { background: #13692d; }
+    .btn-outline { background: #fff; border-color: var(--border); color: var(--text); }
+    .btn-outline:hover:not(:disabled) { background: #f1f3f4; }
+    .btn-danger { background: var(--danger); color: #fff; }
+
+    .action-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 24px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+    }
+
+    /* Setup Validation Cards */
+    .check-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 20px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #fff;
+      margin-bottom: 12px;
+      transition: all 0.2s ease;
+    }
+    .check-card.validated {
+      border-color: #81c995;
+      background: var(--success-bg);
+    }
+    .check-left { display: flex; align-items: center; gap: 14px; }
+    .check-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: #f1f3f4;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 1rem;
+    }
+    .check-card.validated .check-icon {
+      background: var(--success);
+      color: #fff;
+    }
+    .status-tag {
+      font-size: 0.8rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #f1f3f4;
+      color: var(--muted);
+    }
+    .check-card.validated .status-tag {
+      background: #ceead6;
+      color: var(--success);
+    }
+
+    /* Live Readout & Graph */
+    .live-meter {
+      font-size: 2rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--primary);
+    }
+    canvas {
+      width: 100%;
+      height: 280px;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      display: block;
+    }
+
+    /* Tables */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+    th, td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+    }
+    th { background: #f1f3f4; font-weight: 600; }
+
+    .callout {
+      padding: 14px 16px;
+      border-radius: 8px;
+      background: var(--primary-bg);
+      border-left: 4px solid var(--primary);
+      margin: 14px 0;
+      font-size: 0.93rem;
+    }
+    .callout.warn {
+      background: var(--warning-bg);
+      border-left-color: var(--warning);
+    }
+    .mc-option {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-bottom: 8px;
+      cursor: pointer;
+    }
+    .mc-option:hover { background: #f8f9fa; }
+  </style>
+</head>
+<body>
+
+  <!-- LEFT SIDEBAR: PROCEDURE NAVIGATION -->
+  <aside class="sidebar">
+    <div class="brand">Physics Lab: Friction</div>
+    <div class="brand-sub">Vernier Go Direct Force (GDX-FOR)</div>
+
+    <ul class="nav-list" id="sidebarNav">
+      <li class="nav-item active" data-step="0" onclick="goToStep(0)">
+        <div class="step-badge">1</div>
+        <div class="step-meta">
+          <span class="step-title">Overview & Sign-In</span>
+          <span class="step-status" id="status-0">Current step</span>
+        </div>
+      </li>
+      <li class="nav-item locked" data-step="1" onclick="goToStep(1)">
+        <div class="step-badge">2</div>
+        <div class="step-meta">
+          <span class="step-title">Sensor Setup & Check</span>
+          <span class="step-status" id="status-1">Locked</span>
+        </div>
+      </li>
+      <li class="nav-item locked" data-step="2" onclick="goToStep(2)">
+        <div class="step-badge">3</div>
+        <div class="step-meta">
+          <span class="step-title">Slow Pull & Graph Guide</span>
+          <span class="step-status" id="status-2">Locked</span>
+        </div>
+      </li>
+      <li class="nav-item locked" data-step="3" onclick="goToStep(3)">
+        <div class="step-badge">4</div>
+        <div class="step-meta">
+          <span class="step-title">Collect Datapoints</span>
+          <span class="step-status" id="status-3">Locked</span>
+        </div>
+      </li>
+      <li class="nav-item locked" data-step="4" onclick="goToStep(4)">
+        <div class="step-badge">5</div>
+        <div class="step-meta">
+          <span class="step-title">Analysis & Submit</span>
+          <span class="step-status" id="status-4">Locked</span>
+        </div>
+      </li>
+    </ul>
+
+    <div class="sensor-pill" id="sidebarSensorPill">
+      Sensor: Not Connected
+    </div>
+  </aside>
+
+  <!-- MAIN VIEWPORT -->
+  <main class="stage">
+
+    <!-- STEP 1: SPLASH PAGE OVERVIEW -->
+    <section class="step-view active" id="step-0">
+      <div class="card">
+        <h1>Static vs. Kinetic Friction Lab</h1>
+        <p>
+          In this investigation, you will use a <strong>Vernier Go Direct Force Sensor</strong> to measure the force required to start sliding a friction block and keep it moving at a constant speed. From your graphs, you will determine both the <strong>coefficient of static friction (&mu;<sub>s</sub>)</strong> and the <strong>coefficient of kinetic friction (&mu;<sub>k</sub>)</strong>.
+        </p>
+
+        <div class="grid-3" style="margin-top: 18px;">
+          <div style="background:#f8f9fa; padding:14px; border-radius:8px; border:1px solid var(--border);">
+            <strong>Equipment Needed</strong>
+            <ul style="margin:8px 0 0; padding-left:18px; font-size:0.9rem;">
+              <li>Go Direct Force Sensor</li>
+              <li>Wooden/felt friction block</li>
+              <li>Hooked masses (100g–500g)</li>
+              <li>String & level track</li>
+            </ul>
+          </div>
+          <div style="background:#f8f9fa; padding:14px; border-radius:8px; border:1px solid var(--border);">
+            <strong>What You Will Measure</strong>
+            <ul style="margin:8px 0 0; padding-left:18px; font-size:0.9rem;">
+              <li>Normal Force (F<sub>N</sub> = m&middot;g)</li>
+              <li>Max Static Peak (f<sub>s,max</sub>)</li>
+              <li>Kinetic Plateau (f<sub>k</sub>)</li>
+            </ul>
+          </div>
+          <div style="background:#f8f9fa; padding:14px; border-radius:8px; border:1px solid var(--border);">
+            <strong>Workflow</strong>
+            <ul style="margin:8px 0 0; padding-left:18px; font-size:0.9rem;">
+              <li>Validate sensor setup</li>
+              <li>Practice slow-pull technique</li>
+              <li>Record 3+ mass trials</li>
+              <li>Submit answers to Sheets</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Student Information</h2>
+        <p style="font-size:0.9rem; margin-top:0;">Enter your details so your lab data routes to your teacher's Google Sheet.</p>
+        <div class="grid-3">
+          <div>
+            <label for="studentName">Full Name *</label>
+            <input type="text" id="studentName" placeholder="e.g., Jordan Alvarez" />
+          </div>
+          <div>
+            <label for="classPeriod">Class Period *</label>
+            <input type="text" id="classPeriod" placeholder="e.g., Period 3" />
+          </div>
+          <div>
+            <label for="partnerName">Lab Partner (Optional)</label>
+            <input type="text" id="partnerName" placeholder="e.g., Sam Chen" />
+          </div>
+        </div>
+
+        <div class="action-bar">
+          <span style="font-size:0.85rem; color:var(--muted);">* Required to begin</span>
+          <button class="btn btn-primary" onclick="completeStep0()">Begin Sensor Setup &rarr;</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- STEP 2: SENSOR SETUP WITH VALIDATED INDICATORS -->
+    <section class="step-view" id="step-1">
+      <div class="card">
+        <h1>Go Direct Force Sensor Setup</h1>
+        <p>Complete all three hardware validation checks below before collecting data. Each step will turn green automatically once verified.</p>
+
+        <!-- Validation 1: Connect -->
+        <div class="check-card" id="valCard1">
+          <div class="check-left">
+            <div class="check-icon" id="valIcon1">1</div>
+            <div>
+              <strong>Connect Go Direct Force Sensor (GDX-FOR)</strong>
+              <div style="font-size:0.85rem; color:var(--muted);">Turn on your sensor and connect via Bluetooth (or use Demo Mode to test without hardware).</div>
+            </div>
+          </div>
+          <div style="display:flex; gap:8px; align-items:center;">
+            <button class="btn btn-primary" id="btnConnectBLE" onclick="connectRealSensor()">Connect Bluetooth</button>
+            <button class="btn btn-outline" id="btnDemoMode" onclick="startDemoSensor()">Demo Sensor</button>
+            <span class="status-tag" id="valTag1">Pending</span>
+          </div>
+        </div>
+
+        <!-- Validation 2: Zero / Tare -->
+        <div class="check-card" id="valCard2">
+          <div class="check-left">
+            <div class="check-icon" id="valIcon2">2</div>
+            <div>
+              <strong>Hold Horizontal & Zero (Tare) Sensor</strong>
+              <div style="font-size:0.85rem; color:var(--muted);">Lay the sensor flat on the table with slack in the string, then click <em>Zero Sensor</em>.</div>
+            </div>
+          </div>
+          <div style="display:flex; gap:12px; align-items:center;">
+            <span class="live-meter" id="setupLiveForce" style="font-size:1.3rem;">0.00 N</span>
+            <button class="btn btn-outline" id="btnZeroSensor" onclick="zeroSensor()" disabled>Zero Sensor</button>
+            <span class="status-tag" id="valTag2">Waiting</span>
+          </div>
+        </div>
+
+        <!-- Validation 3: Test Tug -->
+        <div class="check-card" id="valCard3">
+          <div class="check-left">
+            <div class="check-icon" id="valIcon3">3</div>
+            <div>
+              <strong>Test Hook Pull Response</strong>
+              <div style="font-size:0.85rem; color:var(--muted);">Gently tug the sensor hook (&gt; 0.5 N) and release back to 0.0 N to verify live readings.</div>
+            </div>
+          </div>
+          <div style="display:flex; gap:10px; align-items:center;">
+            <button class="btn btn-outline" id="btnSimTug" style="display:none;" onclick="simulateTestTug()">Simulate Tug</button>
+            <span class="status-tag" id="valTag3">Waiting</span>
+          </div>
+        </div>
+
+        <div class="action-bar">
+          <button class="btn btn-outline" onclick="goToStep(0)">&larr; Back</button>
+          <button class="btn btn-primary" id="btnStep1Next" onclick="completeStep1()" disabled>Continue to Pull Technique &rarr;</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- STEP 3: EXPLANATION OF SLOW PULL & STATIC FRICTION PEAK -->
+    <section class="step-view" id="step-2">
+      <div class="card">
+        <h1>How to Pull & Read the Friction Graph</h1>
+        <p>Before recording trials, review how your pulling technique affects the shape of the Force vs. Time curve.</p>
+
+        <div class="grid-2" style="margin-top:16px;">
+          <div>
+            <h2>1. Why Pull Slowly Until the Block Moves?</h2>
+            <p>
+              Before the block slips, static friction matches your pulling force exactly (<em>F<sub>pull</sub> = f<sub>s</sub></em>). If you yank the string quickly, the sensor records a false inertial spike (<em>F = m&middot;a</em>) rather than the true breakaway friction.
+            </p>
+            <div class="callout warn">
+              <strong>Technique Rule:</strong> Gradually increase tension over <strong>2–3 seconds</strong> until the block suddenly breaks free, then continue pulling at a <strong>slow, steady speed</strong> for another 2–3 seconds.
+            </div>
+
+            <h2 style="margin-top:18px;">2. The Peak of the "Bump" = Static Friction</h2>
+            <p>
+              The sharp peak right before the force drops is the <strong>maximum static friction force (f<sub>s,max</sub>)</strong>—the exact threshold required to overcome microscopic surface interlocking and start motion. Once sliding, the lower flat plateau represents <strong>kinetic friction (f<sub>k</sub>)</strong>.
+            </p>
+          </div>
+
+          <!-- Annotated SVG Teaching Diagram -->
+          <div style="background:#f8f9fa; border:1px solid var(--border); border-radius:10px; padding:14px;">
+            <strong style="display:block; margin-bottom:8px; font-size:0.9rem;">Anatomy of a Friction Pull Graph</strong>
+            <svg viewBox="0 0 420 260" style="width:100%; height:auto; background:#fff; border-radius:8px; border:1px solid #e0e0e0;">
+              <!-- Axes -->
+              <line x1="45" y1="220" x2="400" y2="220" stroke="#5f6368" stroke-width="2"/>
+              <line x1="45" y1="20" x2="45" y2="220" stroke="#5f6368" stroke-width="2"/>
+              <text x="200" y="248" font-size="12" fill="#5f6368" text-anchor="middle">Time (s)</text>
+              <text x="16" y="125" font-size="12" fill="#5f6368" transform="rotate(-90 16,125)" text-anchor="middle">Pull Force (N)</text>
+
+              <!-- Kinetic Plateau Shading -->
+              <rect x="195" y="128" width="175" height="24" fill="#e6f4ea" opacity="0.85"/>
+              <line x1="195" y1="140" x2="370" y2="140" stroke="#188038" stroke-dasharray="4,3" stroke-width="1.5"/>
+
+              <!-- Force Curve -->
+              <path d="M 45 218 L 80 218 L 165 55 L 185 142 L 220 138 L 260 143 L 300 139 L 340 141 L 370 140 L 385 218"
+                    fill="none" stroke="#1a73e8" stroke-width="3" stroke-linejoin="round"/>
+
+              <!-- Peak Highlight -->
+              <circle cx="165" cy="55" r="6" fill="#d93025"/>
+              <line x1="165" y1="55" x2="210" y2="38" stroke="#d93025" stroke-width="1.5"/>
+              <text x="215" y="36" font-size="12" font-weight="bold" fill="#d93025">Peak = Max Static Friction (fs,max)</text>
+              <text x="215" y="51" font-size="10.5" fill="#3c4043">Block breaks free at this exact instant</text>
+
+              <!-- Ramp Label -->
+              <text x="62" y="130" font-size="11" fill="#1557b0" font-weight="bold">Slow ramp up</text>
+              <text x="62" y="144" font-size="10" fill="#5f6368">(Block still at rest)</text>
+
+              <!-- Kinetic Label -->
+              <text x="282" y="120" font-size="11.5" font-weight="bold" fill="#188038" text-anchor="middle">Kinetic Plateau (fk)</text>
+              <text x="282" y="168" font-size="10" fill="#3c4043" text-anchor="middle">Block sliding at steady speed</text>
+            </svg>
+          </div>
+        </div>
+
+        <div class="action-bar">
+          <button class="btn btn-outline" onclick="goToStep(1)">&larr; Back</button>
+          <button class="btn btn-primary" onclick="completeStep2()">I Understand — Start Collecting Data &rarr;</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- STEP 4: CYCLIC DATAPOINT COLLECTION -->
+    <section class="step-view" id="step-3">
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+          <div>
+            <h1 style="margin-bottom:4px;">Datapoint Collection — Trial #<span id="trialNumberLabel">1</span></h1>
+            <p style="margin:0; font-size:0.9rem;">Set your block mass, click <strong>Start Pull</strong>, slowly slide the block, and click <strong>Stop Pull</strong>.</p>
+          </div>
+          <div class="live-meter" id="collectLiveForce">0.00 N</div>
+        </div>
+
+        <div class="grid-3" style="margin-top:16px; background:#f8f9fa; padding:14px; border-radius:10px; border:1px solid var(--border);">
+          <div>
+            <label for="surfaceInput">Surface Type</label>
+            <select id="surfaceInput">
+              <option value="Wood on Table">Wood on Table</option>
+              <option value="Felt on Table">Felt on Table</option>
+              <option value="Sandpaper on Table">Sandpaper on Table</option>
+            </select>
+          </div>
+          <div>
+            <label for="massGramsInput">Total Mass (Block + Added) in grams</label>
+            <input type="number" id="massGramsInput" value="250" min="50" max="5000" step="10" oninput="updateNormalForce()" />
+          </div>
+          <div>
+            <label>Calculated Normal Force (F<sub>N</sub> = m &middot; 9.8)</label>
+            <div style="padding:10px 12px; background:#fff; border:1px solid var(--border); border-radius:8px; font-weight:700;" id="normalForceDisplay">
+              2.45 N
+            </div>
+          </div>
+        </div>
+
+        <div style="margin-top:14px; display:flex; gap:10px; align-items:center;">
+          <button class="btn btn-primary" id="btnStartPull" onclick="startPullRecording()">Start Pull</button>
+          <button class="btn btn-danger" id="btnStopPull" onclick="stopPullRecording()" disabled>Stop Pull</button>
+          <span id="recordingHint" style="font-size:0.88rem; color:var(--muted);">Ready to record Trial #1.</span>
+        </div>
+
+        <div style="margin-top:14px;">
+          <canvas id="forceCanvas" width="860" height="280"></canvas>
+        </div>
+
+        <!-- Post-Pull Analysis & Cycle Workflow Buttons -->
+        <div id="datapointReviewBox" style="display:none; margin-top:16px; padding:16px; border-radius:10px; background:var(--success-bg); border:1px solid #81c995;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+            <div>
+              <strong style="color:var(--success); font-size:1rem;">Datapoint Captured!</strong>
+              <div style="font-size:0.92rem; margin-top:4px;" id="capturedMetricsText"></div>
+            </div>
+            <div style="display:flex; gap:10px;">
+              <button class="btn btn-outline" onclick="discardCurrentPull()">Discard & Retry Pull</button>
+              <button class="btn btn-primary" onclick="addAnotherDatapoint()">+ Add Another Datapoint</button>
+              <button class="btn btn-success" onclick="finishCollecting()">Finished Collecting &rarr;</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Saved Datapoints Table -->
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <h2 style="margin:0;">Collected Trials (<span id="savedCount">0</span>)</h2>
+          <button class="btn btn-success" id="btnProceedFromTable" onclick="finishCollecting()" style="display:none;">
+            Finished Collecting &rarr;
+          </button>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Trial</th>
+              <th>Surface</th>
+              <th>Mass (kg)</th>
+              <th>Normal Force F<sub>N</sub> (N)</th>
+              <th>Static Peak f<sub>s,max</sub> (N)</th>
+              <th>Kinetic Avg f<sub>k</sub> (N)</th>
+              <th>&mu;<sub>s</sub></th>
+              <th>&mu;<sub>k</sub></th>
+            </tr>
+          </thead>
+          <tbody id="trialsTableBody">
+            <tr><td colspan="8" style="color:var(--muted); text-align:center;">No datapoints saved yet. Complete a pull above and click "+ Add Another Datapoint".</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- STEP 5: FOLLOW-UP QUESTIONS & GOOGLE SHEETS SUBMISSION -->
+    <section class="step-view" id="step-4">
+      <div class="card">
+        <h1>Follow-Up Questions & Google Sheets Submission</h1>
+        <p>Review your calculated coefficients below, answer the analysis questions, and submit your lab directly to your teacher's Google Sheet.</p>
+
+        <div class="grid-3" style="margin:16px 0;">
+          <div style="background:var(--primary-bg); padding:14px; border-radius:8px;">
+            <span style="font-size:0.8rem; color:var(--primary-dark); font-weight:600;">TRIALS COLLECTED</span>
+            <div style="font-size:1.5rem; font-weight:700;" id="summaryTrialsCount">0</div>
+          </div>
+          <div style="background:var(--primary-bg); padding:14px; border-radius:8px;">
+            <span style="font-size:0.8rem; color:var(--primary-dark); font-weight:600;">AVERAGE STATIC COEFF (&mu;<sub>s</sub>)</span>
+            <div style="font-size:1.5rem; font-weight:700;" id="summaryAvgMuS">0.00</div>
+          </div>
+          <div style="background:var(--success-bg); padding:14px; border-radius:8px;">
+            <span style="font-size:0.8rem; color:var(--success); font-weight:600;">AVERAGE KINETIC COEFF (&mu;<sub>k</sub>)</span>
+            <div style="font-size:1.5rem; font-weight:700;" id="summaryAvgMuK">0.00</div>
+          </div>
+        </div>
+
+        <!-- Multiple Choice Questions -->
+        <h2>Part A: Multiple Choice</h2>
+
+        <div style="margin-bottom:18px;">
+          <label>1. On your Force vs. Time graph, what physical event occurs right at the top of the initial peak ("the bump")?</label>
+          <label class="mc-option"><input type="radio" name="mc1" value="A: The block reaches maximum velocity"> A. The block reaches its maximum sliding velocity.</label>
+          <label class="mc-option"><input type="radio" name="mc1" value="B: Static friction reaches its maximum and the block breaks free"> B. Static friction reaches its maximum limit (f<sub>s,max</sub>) and the block begins to slip.</label>
+          <label class="mc-option"><input type="radio" name="mc1" value="C: Kinetic friction suddenly increases"> C. Kinetic friction suddenly increases as the block speeds up.</label>
+        </div>
+
+        <div style="margin-bottom:18px;">
+          <label>2. Based on your collected datapoints, how does the coefficient of static friction (&mu;<sub>s</sub>) compare to the coefficient of kinetic friction (&mu;<sub>k</sub>)?</label>
+          <label class="mc-option"><input type="radio" name="mc2" value="A: mu_s is greater than mu_k"> A. &mu;<sub>s</sub> is greater than &mu;<sub>k</sub> (it takes more force to start motion than to keep it sliding).</label>
+          <label class="mc-option"><input type="radio" name="mc2" value="B: mu_k is greater than mu_s"> B. &mu;<sub>k</sub> is greater than &mu;<sub>s</sub>.</label>
+          <label class="mc-option"><input type="radio" name="mc2" value="C: mu_s and mu_k are always identical"> C. &mu;<sub>s</sub> and &mu;<sub>k</sub> are always identical.</label>
+        </div>
+
+        <div style="margin-bottom:18px;">
+          <label>3. When you doubled the total mass on the block, what happened to the friction forces and the coefficient of friction (&mu;)?</label>
+          <label class="mc-option"><input type="radio" name="mc3" value="A: Friction force doubled, mu stayed roughly constant"> A. Both f<sub>s,max</sub> and f<sub>k</sub> roughly doubled, while &mu;<sub>s</sub> and &mu;<sub>k</sub> stayed nearly constant.</label>
+          <label class="mc-option"><input type="radio" name="mc3" value="B: Both friction force and mu doubled"> B. Both the friction forces and &mu; doubled.</label>
+          <label class="mc-option"><input type="radio" name="mc3" value="C: Friction force stayed the same, mu halved"> C. Friction forces stayed the same while &mu; was cut in half.</label>
+        </div>
+
+        <!-- Short Answer Questions -->
+        <h2>Part B: Short Answer</h2>
+
+        <div style="margin-bottom:16px;">
+          <label for="sa1">4. Why is it important to pull the string slowly and steadily until the block starts moving rather than yanking it quickly?</label>
+          <textarea id="sa1" placeholder="Explain in 1–3 sentences using Newton's laws or sensor readings..."></textarea>
+        </div>
+
+        <div style="margin-bottom:16px;">
+          <label for="sa2">5. Cite specific values from two of your trials to explain how Normal Force (F<sub>N</sub>) affected the kinetic friction force (f<sub>k</sub>).</label>
+          <textarea id="sa2" placeholder="Reference your measured Normal Force (N) and Kinetic Friction (N) values..."></textarea>
+        </div>
+
+        <div id="submitStatusBanner" style="display:none; padding:14px; border-radius:8px; margin-bottom:14px; font-weight:600;"></div>
+
+        <div class="action-bar">
+          <button class="btn btn-outline" onclick="goToStep(3)">&larr; Back to Data Collection</button>
+          <div style="display:flex; gap:10px;">
+            <button class="btn btn-outline" onclick="downloadBackupCSV()">Download Backup CSV</button>
+            <button class="btn btn-success" id="btnSubmitSheets" onclick="submitToGoogleSheets()">Submit to Google Sheets</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    // =========================================================================
+    // CONFIGURATION: Paste your deployed Google Apps Script Web App URL below
+    // =========================================================================
+    const GAS_ENDPOINT_URL = "https://script.google.com/macros/s/AKfycbzSjFk449Kw1D-1Dzig7Z5xM71wudJ1lxan-kw0qHMjbfz9wA7K4bG1Am7Q0iNdhtn_/exec";
+
+    // Application State
+    let currentStep = 0;
+    let unlockedStep = 0;
+    let gdxDevice = null;
+    let isDemoMode = false;
+    let demoInterval = null;
+
+    let rawForce = 0;
+    let tareOffset = 0;
+    let currentForce = 0;
+
+    // Setup Validation Flags
+    let valConnected = false;
+    let valZeroed = false;
+    let valTugStarted = false;
+    let valTugComplete = false;
+
+    // Recording & Trials State
+    let isRecording = false;
+    let pullStartTime = 0;
+    let currentSamples = []; // { t, f }
+    let pendingDatapoint = null;
+    let savedTrials = [];
+
+    // Demo simulation state
+    let demoSimForce = 0;
+    let demoPulling = false;
+    let demoPullElapsed = 0;
+
+    // -------------------------------------------------------------------------
+    // 1. SIDEBAR NAVIGATION & STEP PROGRESSION
+    // -------------------------------------------------------------------------
+    function goToStep(stepIdx) {
+      if (stepIdx > unlockedStep) return;
+      currentStep = stepIdx;
+
+      document.querySelectorAll(".step-view").forEach((el, i) => {
+        el.classList.toggle("active", i === stepIdx);
+      });
+
+      document.querySelectorAll(".nav-item").forEach((item, i) => {
+        item.classList.remove("active", "locked");
+        const statusEl = document.getElementById(`status-${i}`);
+        if (i === stepIdx) {
+          item.classList.add("active");
+          statusEl.textContent = "Current step";
+        } else if (i < unlockedStep) {
+          item.classList.add("completed");
+          statusEl.textContent = "Completed";
+        } else if (i === unlockedStep) {
+          statusEl.textContent = "Ready";
+        } else {
+          item.classList.add("locked");
+          statusEl.textContent = "Locked";
+        }
+      });
+
+      if (stepIdx === 3) drawGraph();
+      if (stepIdx === 4) populateSummaryMetrics();
+    }
+
+    function unlockAndAdvance(nextStep) {
+      if (nextStep > unlockedStep) unlockedStep = nextStep;
+      goToStep(nextStep);
+    }
+
+    function completeStep0() {
+      const name = document.getElementById("studentName").value.trim();
+      const period = document.getElementById("classPeriod").value.trim();
+      if (!name || !period) {
+        alert("Please enter both your Full Name and Class Period to continue.");
+        return;
+      }
+      unlockAndAdvance(1);
+    }
+
+    // -------------------------------------------------------------------------
+    // 2. GO DIRECT FORCE SENSOR CONNECTION & VALIDATION CHECKS
+    // -------------------------------------------------------------------------
+    async function connectRealSensor() {
+      try {
+        if (typeof godirect === "undefined") {
+          alert("Vernier godirect library did not load. Check your internet connection or use Demo Sensor.");
+          return;
+        }
+        gdxDevice = await godirect.selectDevice();
+        isDemoMode = false;
+
+        // Enable Force channel (default channel 1 on GDX-FOR)
+        gdxDevice.sensors.forEach(s => {
+          if (s.name.toLowerCase().includes("force") || s.number === 1) {
+            s.setEnabled(true);
+          }
+        });
+        const forceSensor = gdxDevice.sensors.find(s => s.enabled) || gdxDevice.sensors[0];
+        gdxDevice.start(20); // 50 Hz sampling
+
+        forceSensor.on("value-changed", (sensor) => {
+          rawForce = sensor.value;
+          handleNewForceReading();
+        });
+
+        markSensorConnected(gdxDevice.name || "Go Direct Force");
+      } catch (err) {
+        console.error(err);
+        alert("Bluetooth connection cancelled or blocked. Make sure this page is opened in Chrome/Edge at a top-level URL, or click 'Demo Sensor' to test.");
+      }
+    }
+
+    function startDemoSensor() {
+      isDemoMode = true;
+      rawForce = 0.14; // slight realistic un-zeroed offset
+      if (demoInterval) clearInterval(demoInterval);
+
+      demoInterval = setInterval(() => {
+        if (demoPulling) {
+          demoPullElapsed += 0.02;
+          const massKg = (parseFloat(document.getElementById("massGramsInput").value) || 250) / 1000;
+          const fn = massKg * 9.8;
+          const targetStaticPeak = fn * 0.42; // realistic wood-on-table mu_s ~ 0.42
+          const targetKinetic = fn * 0.28;    // realistic mu_k ~ 0.28
+          const noise = (Math.random() - 0.5) * 0.06;
+
+          if (demoPullElapsed < 1.8) {
+            // Slow ramp up until breakaway
+            rawForce = tareOffset + (targetStaticPeak * (demoPullElapsed / 1.8)) + noise * 0.4;
+          } else {
+            // Kinetic plateau after breakaway
+            rawForce = tareOffset + targetKinetic + noise;
+          }
+        } else {
+          // Idle noise around baseline
+          rawForce = (valZeroed ? tareOffset : 0.14) + (Math.random() - 0.5) * 0.015;
+        }
+        handleNewForceReading();
+      }, 20);
+
+      document.getElementById("btnSimTug").style.display = "inline-flex";
+      markSensorConnected("Demo Go Direct Force");
+    }
+
+    function markSensorConnected(label) {
+      valConnected = true;
+      const pill = document.getElementById("sidebarSensorPill");
+      pill.textContent = `Connected: ${label}`;
+      pill.classList.add("connected");
+
+      setCardValidated(1, "Connected");
+      document.getElementById("btnZeroSensor").disabled = false;
+    }
+
+    function zeroSensor() {
+      tareOffset = rawForce;
+      valZeroed = true;
+      setCardValidated(2, "Zeroed (0.00 N)");
+    }
+
+    function simulateTestTug() {
+      if (!valZeroed) {
+        alert("Click 'Zero Sensor' first!");
+        return;
+      }
+      // Briefly inject a > 0.5 N tug
+      const origInterval = demoInterval;
+      clearInterval(origInterval);
+      let step = 0;
+      const tugTimer = setInterval(() => {
+        step++;
+        rawForce = step < 15 ? tareOffset + 0.85 : tareOffset;
+        handleNewForceReading();
+        if (step >= 25) {
+          clearInterval(tugTimer);
+          startDemoSensor();
+        }
+      }, 20);
+    }
+
+    function handleNewForceReading() {
+      // Pulls on GDX-FOR often report negative; Math.abs makes pull positive
+      currentForce = Math.abs(rawForce - tareOffset);
+
+      document.getElementById("setupLiveForce").textContent = `${currentForce.toFixed(2)} N`;
+      document.getElementById("collectLiveForce").textContent = `${currentForce.toFixed(2)} N`;
+
+      // Validate Step 3: Tug > 0.5 N then return to < 0.1 N
+      if (valConnected && valZeroed && !valTugComplete) {
+        if (currentForce > 0.5) {
+          valTugStarted = true;
+          document.getElementById("valTag3").textContent = "Release hook...";
+        } else if (valTugStarted && currentForce < 0.1) {
+          valTugComplete = true;
+          setCardValidated(3, "Verified");
+          document.getElementById("btnStep1Next").disabled = false;
+        }
+      }
+
+      // If actively recording a pull trial
+      if (isRecording) {
+        const t = (performance.now() - pullStartTime) / 1000;
+        currentSamples.push({ t, f: currentForce });
+        drawGraph();
+      }
+    }
+
+    function setCardValidated(num, tagText) {
+      document.getElementById(`valCard${num}`).classList.add("validated");
+      document.getElementById(`valIcon${num}`).innerHTML = "&#10003;";
+      document.getElementById(`valTag${num}`).textContent = tagText;
+    }
+
+    function completeStep1() {
+      if (!valConnected || !valZeroed || !valTugComplete) return;
+      unlockAndAdvance(2);
+    }
+
+    function completeStep2() {
+      unlockAndAdvance(3);
+    }
+
+    // -------------------------------------------------------------------------
+    // 3. CYCLIC DATAPOINT COLLECTION & PEAK/PLATEAU DETECTION
+    // -------------------------------------------------------------------------
+    function updateNormalForce() {
+      const grams = parseFloat(document.getElementById("massGramsInput").value) || 0;
+      const fn = (grams / 1000) * 9.8;
+      document.getElementById("normalForceDisplay").textContent = `${fn.toFixed(2)} N`;
+    }
+
+    function startPullRecording() {
+      currentSamples = [];
+      pendingDatapoint = null;
+      pullStartTime = performance.now();
+      isRecording = true;
+
+      if (isDemoMode) {
+        demoPulling = true;
+        demoPullElapsed = 0;
+      }
+
+      document.getElementById("datapointReviewBox").style.display = "none";
+      document.getElementById("btnStartPull").disabled = true;
+      document.getElementById("btnStopPull").disabled = false;
+      document.getElementById("recordingHint").textContent = "Recording... Slowly pull the block until it slides steadily, then click Stop Pull.";
+    }
+
+    function stopPullRecording() {
+      isRecording = false;
+      if (isDemoMode) demoPulling = false;
+
+      document.getElementById("btnStartPull").disabled = false;
+      document.getElementById("btnStopPull").disabled = true;
+
+      if (currentSamples.length < 15) {
+        document.getElementById("recordingHint").textContent = "Pull too short. Click Start Pull and pull for at least 2 seconds.";
+        return;
+      }
+
+      analyzePullCurve();
+    }
+
+    function analyzePullCurve() {
+      // 1. Find Static Peak (fs,max)
+      let peakIdx = 0;
+      let fsMax = 0;
+      currentSamples.forEach((pt, idx) => {
+        if (pt.f > fsMax) {
+          fsMax = pt.f;
+          peakIdx = idx;
+        }
+      });
+
+      // 2. Estimate Kinetic Plateau (fk): average points after peak where force > 30% of peak
+      const postPeak = currentSamples.slice(peakIdx + 5).filter(pt => pt.f > fsMax * 0.3);
+      let fkAvg = 0;
+      if (postPeak.length > 0) {
+        fkAvg = postPeak.reduce((sum, pt) => sum + pt.f, 0) / postPeak.length;
+      } else {
+        fkAvg = fsMax * 0.7;
+      }
+
+      const surface = document.getElementById("surfaceInput").value;
+      const massKg = (parseFloat(document.getElementById("massGramsInput").value) || 250) / 1000;
+      const normalForce = massKg * 9.8;
+      const muS = fsMax / normalForce;
+      const muK = fkAvg / normalForce;
+
+      pendingDatapoint = {
+        surface,
+        massKg: Number(massKg.toFixed(3)),
+        normalForce: Number(normalForce.toFixed(2)),
+        fsMax: Number(fsMax.toFixed(2)),
+        fkAvg: Number(fkAvg.toFixed(2)),
+        muS: Number(muS.toFixed(3)),
+        muK: Number(muK.toFixed(3)),
+        peakPoint: currentSamples[peakIdx]
+      };
+
+      drawGraph(pendingDatapoint);
+
+      document.getElementById("capturedMetricsText").innerHTML =
+        `Static Peak <strong>f<sub>s,max</sub> = ${pendingDatapoint.fsMax} N</strong> (&mu;<sub>s</sub> = ${pendingDatapoint.muS}) &nbsp;|&nbsp; ` +
+        `Kinetic Avg <strong>f<sub>k</sub> = ${pendingDatapoint.fkAvg} N</strong> (&mu;<sub>k</sub> = ${pendingDatapoint.muK})`;
+
+      document.getElementById("datapointReviewBox").style.display = "block";
+      document.getElementById("recordingHint").textContent = "Review the detected peak and plateau below.";
+    }
+
+    function discardCurrentPull() {
+      pendingDatapoint = null;
+      currentSamples = [];
+      document.getElementById("datapointReviewBox").style.display = "none";
+      document.getElementById("recordingHint").textContent = "Discarded. Ready to retry pull.";
+      drawGraph();
+    }
+
+    function savePendingTrialIfPresent() {
+      if (!pendingDatapoint) return;
+      savedTrials.push(pendingDatapoint);
+      pendingDatapoint = null;
+      renderTrialsTable();
+    }
+
+    function addAnotherDatapoint() {
+      savePendingTrialIfPresent();
+      currentSamples = [];
+      document.getElementById("datapointReviewBox").style.display = "none";
+      document.getElementById("trialNumberLabel").textContent = savedTrials.length + 1;
+      document.getElementById("recordingHint").textContent = `Trial #${savedTrials.length} saved! Add mass or adjust setup, then click Start Pull for Trial #${savedTrials.length + 1}.`;
+      drawGraph();
+    }
+
+    function finishCollecting() {
+      savePendingTrialIfPresent();
+      if (savedTrials.length === 0) {
+        alert("Please collect and save at least one datapoint before continuing.");
+        return;
+      }
+      unlockAndAdvance(4);
+    }
+
+    function renderTrialsTable() {
+      const tbody = document.getElementById("trialsTableBody");
+      document.getElementById("savedCount").textContent = savedTrials.length;
+      document.getElementById("btnProceedFromTable").style.display = savedTrials.length > 0 ? "inline-flex" : "none";
+
+      tbody.innerHTML = savedTrials.map((t, i) => `
+        <tr>
+          <td><strong>#${i + 1}</strong></td>
+          <td>${t.surface}</td>
+          <td>${t.massKg.toFixed(3)}</td>
+          <td>${t.normalForce.toFixed(2)}</td>
+          <td>${t.fsMax.toFixed(2)}</td>
+          <td>${t.fkAvg.toFixed(2)}</td>
+          <td><strong>${t.muS.toFixed(3)}</strong></td>
+          <td><strong>${t.muK.toFixed(3)}</strong></td>
+        </tr>
+      `).join("");
+    }
+
+    // -------------------------------------------------------------------------
+    // 4. HTML5 CANVAS FORCE VS. TIME GRAPH RENDERER
+    // -------------------------------------------------------------------------
+    function drawGraph(analysis = null) {
+      const canvas = document.getElementById("forceCanvas");
+      const ctx = canvas.getContext("2d");
+      const w = canvas.width;
+      const h = canvas.height;
+      const pad = { left: 55, right: 25, top: 20, bottom: 38 };
+
+      ctx.clearRect(0, 0, w, h);
+
+      const maxT = Math.max(5, currentSamples.length ? currentSamples[currentSamples.length - 1].t : 5);
+      const peakF = currentSamples.reduce((m, p) => Math.max(m, p.f), 2.5);
+      const maxF = Math.ceil(peakF * 1.25);
+
+      const mapX = (t) => pad.left + (t / maxT) * (w - pad.left - pad.right);
+      const mapY = (f) => (h - pad.bottom) - (f / maxF) * (h - pad.top - pad.bottom);
+
+      // Grid lines
+      ctx.strokeStyle = "#eceff1";
+      ctx.lineWidth = 1;
+      for (let i = 0; i <= 5; i++) {
+        const fVal = (maxF / 5) * i;
+        const y = mapY(fVal);
+        ctx.beginPath(); ctx.moveTo(pad.left, y); ctx.lineTo(w - pad.right, y); ctx.stroke();
+        ctx.fillStyle = "#5f6368";
+        ctx.font = "12px sans-serif";
+        ctx.fillText(fVal.toFixed(1) + " N", 8, y + 4);
+      }
+
+      // Axes
+      ctx.strokeStyle = "#5f6368";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(pad.left, pad.top);
+      ctx.lineTo(pad.left, h - pad.bottom);
+      ctx.lineTo(w - pad.right, h - pad.bottom);
+      ctx.stroke();
+
+      ctx.fillStyle = "#5f6368";
+      ctx.fillText("Time (seconds)", w / 2 - 35, h - 10);
+
+      if (currentSamples.length === 0) {
+        ctx.fillStyle = "#80868b";
+        ctx.font = "14px sans-serif";
+        ctx.fillText("Live Force vs. Time trace will appear here when you click Start Pull...", w / 2 - 210, h / 2);
+        return;
+      }
+
+      // Draw Kinetic Plateau Reference Line if analyzed
+      if (analysis) {
+        const yKin = mapY(analysis.fkAvg);
+        ctx.strokeStyle = "#188038";
+        ctx.setLineDash([6, 4]);
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(pad.left, yKin);
+        ctx.lineTo(w - pad.right, yKin);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = "#188038";
+        ctx.font = "bold 12px sans-serif";
+        ctx.fillText(`Kinetic Avg fk = ${analysis.fkAvg} N`, w - 185, yKin - 6);
+      }
+
+      // Draw Force Trace
+      ctx.strokeStyle = "#1a73e8";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      currentSamples.forEach((pt, idx) => {
+        const x = mapX(pt.t);
+        const y = mapY(pt.f);
+        if (idx === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+
+      // Highlight Static Peak Point
+      if (analysis && analysis.peakPoint) {
+        const px = mapX(analysis.peakPoint.t);
+        const py = mapY(analysis.peakPoint.f);
+        ctx.fillStyle = "#d93025";
+        ctx.beginPath();
+        ctx.arc(px, py, 6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.font = "bold 12px sans-serif";
+        ctx.fillText(`Static Peak fs,max = ${analysis.fsMax} N`, px + 10, py - 4);
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // 5. SUMMARY & GOOGLE SHEETS SUBMISSION
+    // -------------------------------------------------------------------------
+    function populateSummaryMetrics() {
+      const count = savedTrials.length;
+      const avgS = count ? savedTrials.reduce((s, t) => s + t.muS, 0) / count : 0;
+      const avgK = count ? savedTrials.reduce((s, t) => s + t.muK, 0) / count : 0;
+
+      document.getElementById("summaryTrialsCount").textContent = count;
+      document.getElementById("summaryAvgMuS").textContent = avgS.toFixed(3);
+      document.getElementById("summaryAvgMuK").textContent = avgK.toFixed(3);
+    }
+
+    function getSelectedRadio(name) {
+      const checked = document.querySelector(`input[name="${name}"]:checked`);
+      return checked ? checked.value : "";
+    }
+
+    async function submitToGoogleSheets() {
+      const mc1 = getSelectedRadio("mc1");
+      const mc2 = getSelectedRadio("mc2");
+      const mc3 = getSelectedRadio("mc3");
+      const sa1 = document.getElementById("sa1").value.trim();
+      const sa2 = document.getElementById("sa2").value.trim();
+
+      if (!mc1 || !mc2 || !mc3 || !sa1 || !sa2) {
+        alert("Please answer all multiple-choice and short-answer questions before submitting.");
+        return;
+      }
+
+      const payload = {
+        studentName: document.getElementById("studentName").value.trim(),
+        period: document.getElementById("classPeriod").value.trim(),
+        partner: document.getElementById("partnerName").value.trim(),
+        avgMuS: document.getElementById("summaryAvgMuS").textContent,
+        avgMuK: document.getElementById("summaryAvgMuK").textContent,
+        trials: savedTrials,
+        answers: { mc1, mc2, mc3, sa1, sa2 }
+      };
+
+      const banner = document.getElementById("submitStatusBanner");
+      const btn = document.getElementById("btnSubmitSheets");
+      btn.disabled = true;
+      btn.textContent = "Submitting...";
+
+      if (!GAS_ENDPOINT_URL || GAS_ENDPOINT_URL.includes("PASTE_YOUR")) {
+        banner.style.display = "block";
+        banner.style.background = "#fef7e0";
+        banner.style.color = "#b06000";
+        banner.textContent = "Demo Note: Paste your deployed Google Apps Script Web App URL into GAS_ENDPOINT_URL in index.html to send live rows to Google Sheets. You can still download the Backup CSV right now.";
+        btn.disabled = false;
+        btn.textContent = "Submit to Google Sheets";
+        return;
+      }
+
+      try {
+        // mode: "no-cors" avoids Google Apps Script preflight CORS issues while delivering the JSON body
+        await fetch(GAS_ENDPOINT_URL, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(payload)
+        });
+
+        banner.style.display = "block";
+        banner.style.background = "#e6f4ea";
+        banner.style.color = "#188038";
+        banner.textContent = "Submitted! Your friction trials and follow-up answers have been recorded in Google Sheets.";
+        btn.textContent = "Submitted ✓";
+      } catch (err) {
+        console.error(err);
+        banner.style.display = "block";
+        banner.style.background = "#fce8e6";
+        banner.style.color = "#d93025";
+        banner.textContent = "Network error while submitting. Click 'Download Backup CSV' so your work is saved.";
+        btn.disabled = false;
+        btn.textContent = "Retry Submit";
+      }
+    }
+
+    function downloadBackupCSV() {
+      const name = document.getElementById("studentName").value.trim() || "student";
+      const rows = [
+        ["Trial", "Surface", "Mass_kg", "Normal_Force_N", "Static_Peak_N", "Kinetic_Avg_N", "mu_s", "mu_k"],
+        ...savedTrials.map((t, i) => [i + 1, t.surface, t.massKg, t.normalForce, t.fsMax, t.fkAvg, t.muS, t.muK])
+      ];
+      const csv = rows.map(r => r.join(",")).join("\n");
+      const blob = new Blob([csv], { type: "text/csv" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${name.replace(/\s+/g, "_")}_friction_lab.csv`;
+      a.click();
+    }
+  </script>
+</body>
+</html>
